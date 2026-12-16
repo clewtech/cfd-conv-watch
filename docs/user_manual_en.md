@@ -1,6 +1,6 @@
 # CFD Convergence Watch User Manual
 
-**Version**: v0.4.3
+**Version**: v0.5.0
 
 ---
 
@@ -8,7 +8,7 @@
 
 CFD Convergence Watch is a tool for visualizing and analyzing convergence history of monitor points from CFD (Computational Fluid Dynamics) simulations.
 
-Load output files from various CFD solvers, view convergence trends on interactive charts, and evaluate convergence using Simple Moving Average (SMA) comparisons.
+Load `CSV` output files from various CFD solvers, view convergence trends on interactive charts, and evaluate convergence using Simple Moving Average (SMA) comparisons.
 
 ### Supported Solvers
 
@@ -88,9 +88,9 @@ The application consists of three panels and a status bar.
 +-----------------------------------------------------+
 ```
 
-- **File Panel** (left): List of loaded files. Click to select.
+- **File Panel** (left): List of loaded files. Click to select. Each file has a checkbox for batch export, and the bottom third of the panel lists files with persistent oscillation.
 - **Variable Panel** (center): Variable checkboxes. All/None buttons for bulk selection.
-- **Chart Panel** (right): Chart, convergence overlay, SMA controls, and statistics table.
+- **Chart Panel** (right): Time Series / Spectrum view switch, convergence overlay, SMA/RMS controls, and statistics table.
 - **Status Bar** (bottom): Displays the current solver and folder path.
 
 Drag the dividers between panels to resize panel widths.
@@ -123,6 +123,15 @@ Enable the **Auto Reload** checkbox at the top of the File Panel to poll loaded 
 
 - Useful for monitoring convergence in real time while the solver is still running.
 - While Auto Reload is enabled, the chart's X-axis automatically follows the data to the latest point.
+
+### Batch Export
+
+Export the statistics of several files into a single text file.
+
+1. Check the checkbox next to each file in the File Panel.
+2. Click **Export Selected...** and choose a save location (default name `batch_report.txt`).
+
+The exported columns are the same ones enabled in the Statistics Table column checkboxes (see [Statistics Table](#6-statistics-table)). The Variable column is always included. SMA window sizes are the current SMA-1 / SMA-2 values.
 
 ---
 
@@ -186,6 +195,10 @@ Use the SMA controls at the top of the chart to configure moving averages.
 - Set window size via the number input (min 2, max = number of data rows)
 - SMA lines are drawn as thick lines over the raw data
 
+### RMS (Root Mean Square)
+
+Next to the SMA controls, **RMS-1** and **RMS-2** overlay a moving RMS on the chart (off by default). They share the window size of SMA-1 / SMA-2 respectively. RMS is useful for unsteady cases where the signal oscillates around zero and a plain average is not meaningful.
+
 ### Convergence Overlay
 
 Convergence indicators for each variable are displayed in the top-right corner of the chart.
@@ -210,6 +223,25 @@ Convergence symbols:
 
 The same color thresholds are applied to **variable names in the Variable Panel** and **file names in the File Panel**. A file's name color reflects the worst convergence state among its variables (dark/light tones are chosen automatically based on the active theme).
 
+### Spectrum View
+
+Switch the chart between **Time Series** and **Spectrum** with the radio buttons above the chart. The Spectrum view uses the same file and variable selection as Time Series.
+
+- **Plot**: one-sided amplitude spectrum (FFT) of each selected variable. X-axis is frequency in cycles/sample, Y-axis is magnitude on a log scale. Series that are too short are skipped.
+- **Persistence tail length**: number of trailing samples used for the persistence check. `0` uses all data.
+- **Diagnostics table**: one row per selected variable.
+
+| Column | Description |
+|--------|-------------|
+| Dominant Freq | Frequency of the strongest spectral peak |
+| Peak Mag | Magnitude of that peak |
+| Persistence Ratio | Peak magnitude of the second half divided by the first half of the tail. Near or above 1 means the oscillation is not decaying |
+| Status | `persistent oscillation` / `decaying` / `no clear peak` / `tail too short` |
+
+A variable is flagged as **persistent oscillation** when its Persistence Ratio reaches the threshold (default 0.5) and a real peak exists in at least one half. This is an independent signal from the S1-S2 color coding: a steady case can look converged by S1-S2 and still oscillate.
+
+Files with at least one flagged variable are marked **[osc]** in the File Panel and listed in the summary area at the bottom of the File Panel (click to select). Change the threshold with **Settings > Persistence Threshold**.
+
 ### Save Chart Image
 
 Click the **Save Image** button next to the SMA controls to open a save dialog and write the chart area to a PNG file. The chart panel is captured at its current pixel size.
@@ -231,21 +263,29 @@ Below the chart, statistics for selected variables are displayed in a table.
 
 | Column | Description |
 |--------|-------------|
-| Variable | Variable name |
-| StdDev | Standard deviation |
-| Mean | Mean value |
+| Variable | Variable name (always shown) |
 | Final | Last value |
 | SMA-1 (N) | SMA-1 final value (window size N) |
+| SMA-1 SD | Standard deviation within the SMA-1 window |
 | SMA-2 (N) | SMA-2 final value (window size N) |
+| SMA-2 SD | Standard deviation within the SMA-2 window |
+| RMS-1 / RMS-2 | Moving RMS final value (off by default) |
 | S1-S2(%) | Relative difference between SMA-1 and SMA-2 (%) |
+| Min / Max | Minimum / maximum over the whole series (off by default) |
+
+> Whole-series Mean and StdDev from v0.4.3 were removed. Statistics are now based on the moving windows.
+
+### Column Selection
+
+Use the checkboxes next to the **Copy** button to choose the columns:
+
+- **Final** / **S1** / **S1 SD** / **S2** / **S2 SD** / **RMS1** / **RMS2** / **Diff** / **Min** / **Max**
+
+One set of checkboxes controls the on-screen table, the clipboard copy, and the batch export. Column selection and the RMS toggles are saved on exit and restored on next launch.
 
 ### Clipboard Copy
 
 Click the **Copy** button to copy statistics data in tab-separated format to the clipboard. This can be pasted directly into spreadsheets such as Excel.
-
-Use the checkboxes next to the Copy button to select which columns to copy:
-
-- **SD** / **Mean** / **Final** / **S1** / **S2** / **Diff**
 
 ---
 
@@ -286,6 +326,8 @@ The following settings are automatically saved on exit and restored on next laun
 - SMA window sizes and enabled states
 - Legend position
 - CFX Install Path
+- Persistence threshold and tail length
+- Statistics table column selection and RMS toggles
 
 Settings file location:
 

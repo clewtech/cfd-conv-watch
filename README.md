@@ -11,8 +11,12 @@ A lightweight desktop tool for visualizing and analyzing CFD solver convergence 
 - Dual Simple Moving Average (SMA) for convergence evaluation
 - Convergence overlay with color-coded indicators (OK / ~ / X)
   also reflected in the Variable Panel and File Panel name colors
-- Statistics table (StdDev, Mean, Final, SMA-1/2, S1-S2%) with
-  clipboard copy (Excel-compatible)
+- Moving RMS overlay (RMS-1/2) for unsteady cases
+- Statistics table (Final, SMA-1/2 with SD, RMS, S1-S2%, Min/Max; selectable
+  columns) with clipboard copy (Excel-compatible)
+- Spectrum view (FFT) with persistent-oscillation detection, flagged in the
+  File Panel
+- Batch export — save statistics of several files to one text file
 - Auto Reload — polls loaded files every 2s for live monitoring
 - Save Image — export the chart area as PNG
 - Dark, Light, and Classic themes
